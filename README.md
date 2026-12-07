@@ -1,11 +1,10 @@
 # Dinamik Ada
 
-Windows için ekranın üst ortasında duran, macOS'taki "Dynamic Island" fikrinden esinlenen küçük bir araç.
-Sıfırdan yazıldı. 2.0 sürümünden itibaren Rust ile, doğrudan Windows'un çizim (Direct2D/DirectWrite) ve medya arayüzleriyle çalışır. WacOS'tan kod alınmadı.
+Windows için ekranın üst ortasında duran küçük bir ada: müzik, ses, zamanlayıcı, pano geçmişi ve dosya rafı tek yerde.
 
 ## Kurulum
 
-`dist\DinamikAda-Setup.exe` dosyasını çalıştırın ve **Kur**'a basın.
+[Releases](https://github.com/Puuuu7/dinamik-ada/releases/latest) sayfasından `DinamikAda-Setup.exe` dosyasını indirip çalıştırın ve **Kur**'a basın.
 
 - Yönetici izni istemez. Program `%LOCALAPPDATA%\Programs\DinamikAda` klasörüne kurulur.
 - Başlat menüsüne kısayol eklenir. İsterseniz masaüstüne de eklenir.
