@@ -1,0 +1,7 @@
+# derleme ciktilari
+target/
+bin/
+obj/
+dist/
+*.user
+.vs/

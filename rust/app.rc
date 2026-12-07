@@ -1,0 +1,28 @@
+#include <winres.h>
+1 ICON "ada.ico"
+1 24 "app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 2,0,1,0
+PRODUCTVERSION 2,0,1,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041f04b0"
+    BEGIN
+      VALUE "CompanyName", "Dinamik Ada"
+      VALUE "FileDescription", "Dinamik Ada"
+      VALUE "FileVersion", "2.0.1"
+      VALUE "InternalName", "DinamikAda"
+      VALUE "OriginalFilename", "DinamikAda.exe"
+      VALUE "ProductName", "Dinamik Ada"
+      VALUE "ProductVersion", "2.0.1"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x41f, 1200
+  END
+END
