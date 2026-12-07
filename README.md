@@ -4,7 +4,7 @@ Windows için ekranın üst ortasında duran küçük bir ada: müzik, ses, zama
 
 <p align="center"><img src="docs/demo.gif" alt="Dinamik Ada" width="560"></p>
 
-<p align="center"><img src="docs/sekmeler.png" alt="Müzik, zamanlayıcı, sistem ve ayarlar sekmeleri" width="800"></p>
+<p align="center"><img src="docs/sekmeler.png" alt="Müzik, pano, raf, zamanlayıcı, sistem ve ayarlar sekmeleri" width="900"></p>
 
 ## Kurulum
 
