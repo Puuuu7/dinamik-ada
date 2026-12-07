@@ -2,6 +2,10 @@
 
 Windows için ekranın üst ortasında duran küçük bir ada: müzik, ses, zamanlayıcı, pano geçmişi ve dosya rafı tek yerde.
 
+<p align="center"><img src="docs/demo.gif" alt="Dinamik Ada" width="560"></p>
+
+<p align="center"><img src="docs/sekmeler.png" alt="Müzik, zamanlayıcı, sistem ve ayarlar sekmeleri" width="800"></p>
+
 ## Kurulum
 
 [Releases](https://github.com/Puuuu7/dinamik-ada/releases/latest) sayfasından `DinamikAda-Setup.exe` dosyasını indirip çalıştırın ve **Kur**'a basın.
