@@ -470,6 +470,8 @@ impl Island {
                 None
             }
             WM_CLOSE => {
+                // WM_DESTROY burada iç içe gelir ve durum ödünç alınmış olur: kapanış işlerini şimdi yap
+                self.shutdown();
                 unsafe {
                     let _ = DestroyWindow(self.hwnd);
                 }
