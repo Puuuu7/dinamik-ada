@@ -2,7 +2,7 @@
 
 Windows için ekranın üst ortasında duran küçük bir ada: müzik, ses, zamanlayıcı, pano geçmişi ve dosya rafı tek yerde.
 
-<p align="center"><img src="docs/demo.gif" alt="Dinamik Ada" width="560"></p>
+<p align="center"><img src="docs/demo.gif" alt="Dinamik Ada: sekmeler sırayla" width="500"></p>
 
 <p align="center"><img src="docs/sekmeler.png" alt="Müzik, pano, raf, zamanlayıcı, sistem ve ayarlar sekmeleri" width="900"></p>
 
