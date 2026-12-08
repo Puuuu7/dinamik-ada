@@ -605,8 +605,18 @@ impl Island {
         }
     }
 
-    fn update_view(&mut self) {
-        let (p, w, h) = if self.expanded && self.mini {
+    /// Bosta: yalnizca gorunum degistiyse ya da calisan sayac varsa ciz (her ceyrek saniye bos cizim yapma).
+    fn refresh_view(&mut self) {
+        let (p, w, h) = self.view_target();
+        let running = self.timer.as_ref().is_some_and(|t| t.paused.is_none());
+        let changed = p != self.panel || (self.w.target() - w).abs() > 0.01 || (self.h.target() - h).abs() > 0.01;
+        if changed || (running && !self.hidden_up && self.visible) {
+            self.update_view();
+        }
+    }
+
+    fn view_target(&self) -> (Panel, f32, f32) {
+        if self.expanded && self.mini {
             (Panel::Mini, MINI_W, MINI_H)
         } else if self.expanded {
             (Panel::Expanded, EXP_W, self.expanded_height())
@@ -620,7 +630,11 @@ impl Island {
             (Panel::Timer, 170.0, 32.0)
         } else {
             (Panel::Idle, if self.s.is_notch() { 190.0 } else { 160.0 }, 30.0)
-        };
+        }
+    }
+
+    fn update_view(&mut self) {
+        let (p, w, h) = self.view_target();
         if p != self.panel {
             let old = self.panel;
             let mut out = Anim::new(self.fade_in.value());
@@ -693,13 +707,14 @@ impl Island {
         !(self.w.done() && self.h.done() && self.rad.done() && self.hide.done() && self.fade_in.done() && self.prev.is_none())
     }
 
-    /// Cizim temposu: animasyon varken 60, yalnizca muzik cubuklari varken 25 kare/sn, yoksa hic.
+    /// Cizim temposu: animasyon varken 60, muzik cubuklari/uyari varken ~15 kare/sn, yoksa hic.
     fn schedule(&mut self) {
         let bars = self.m.playing && self.visible && !self.hidden_up && matches!(self.panel, Panel::Media | Panel::Mini | Panel::Expanded);
         let ms = if self.animating() {
             16
         } else if bars || self.alert.is_some() || (self.expanded && self.tab == Tab::Home && self.m.playing) {
-            40
+            // ses cubuklari ve ilerleme cubugu icin ~15 kare/sn yeterli
+            66
         } else {
             0
         };
@@ -780,11 +795,13 @@ impl Island {
             self.flash = None;
         }
         if self.expanded {
-            if matches!(self.tab, Tab::Home | Tab::Timer) || self.mini {
+            // muzik calarken kare zamanlayicisi zaten ciziyor; sayac sekmesi yalnizca sayac isliyorken degisir
+            let timer_live = self.tab == Tab::Timer && !self.mini && self.timer.as_ref().is_some_and(|t| t.paused.is_none());
+            if timer_live && self.frame_ms == 0 {
                 self.redraw();
             }
         } else {
-            self.update_view();
+            self.refresh_view();
         }
     }
 
