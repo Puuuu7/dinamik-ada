@@ -27,6 +27,8 @@ const EXP_W: f32 = 460.0;
 const EXP_H: f32 = 214.0;
 const HOME_H: f32 = 240.0;
 const SET_H: f32 = 336.0;
+/// Centigin ust kenara karisan omuz kavisi (DIP)
+const FLARE: f32 = 10.0;
 const MINI_W: f32 = 300.0;
 const MINI_H: f32 = 80.0;
 
@@ -744,7 +746,9 @@ impl Island {
                 let t = *self.hover_since.get_or_insert(now);
                 if now.duration_since(t) >= Duration::from_millis(140) {
                     self.hover_since = None;
-                    self.expand(None, self.s.minimal_hover);
+                    // muzik caliyorsa dogrudan muzik sekmesi
+                    let tab = if self.m.playing && !self.s.hidden_tabs.iter().any(|t| t == Tab::Home.id()) { Some(Tab::Home) } else { None };
+                    self.expand(tab, self.s.minimal_hover);
                 }
             } else {
                 self.hover_since = None;
@@ -1378,11 +1382,13 @@ impl Island {
 
         // pencere = ada (+ ustteki bosluk); gizliyken gorunen kisim kadar
         let total_h = (top + h + hide + 2.0).max(0.0);
-        let win_w = ((w + 4.0) * k).ceil() as i32;
+        // centikte omuzlar adanin iki yanina tasar: pencere o kadar genis
+        let margin = if self.notch() { 2.0 + FLARE } else { 2.0 };
+        let win_w = ((w + margin * 2.0) * k).ceil() as i32;
         let win_h = (total_h * k).ceil().max(1.0) as i32;
         let x = (cx - win_w as f32 / 2.0).round() as i32;
         let y = anchor_top.round() as i32;
-        self.origin = (2.0, top + hide);
+        self.origin = (margin, top + hide);
 
         if self.g.begin(win_w, win_h).is_err() {
             return;
@@ -1390,12 +1396,12 @@ impl Island {
         self.hits.clear();
         let full_hidden = total_h <= 2.5;
         if !full_hidden {
-            self.g.translate(2.0, top + hide);
+            self.g.translate(margin, top + hide);
             // hap gorunumunde ust bosluk da tiklanabilir (neredeyse saydam)
             if top > 0.0 && hide > -0.5 {
                 self.g.fill(R::new(0.0, -top, w, top + 1.0), 0.0, C(0.0, 0.0, 0.0, 1.0 / 255.0));
             }
-            let shape = if self.notch() { self.g.shape(R::new(0.0, 0.0, w, h), 0.0, rad) } else { self.g.shape(R::new(0.0, 0.0, w, h), rad, rad) };
+            let shape = if self.notch() { self.g.notch_shape(R::new(0.0, 0.0, w, h), rad, FLARE) } else { self.g.shape(R::new(0.0, 0.0, w, h), rad, rad) };
             if let Some(shape) = shape {
                 self.g.fill_geo(&shape, BLACK);
                 self.g.push(Some(&shape), 1.0);
