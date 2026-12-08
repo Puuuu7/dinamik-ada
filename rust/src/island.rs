@@ -26,7 +26,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 const EXP_W: f32 = 460.0;
 const EXP_H: f32 = 214.0;
 const HOME_H: f32 = 240.0;
-const SET_H: f32 = 310.0;
+const SET_H: f32 = 336.0;
 const MINI_W: f32 = 300.0;
 const MINI_H: f32 = 80.0;
 
@@ -212,6 +212,9 @@ pub struct Island {
     polls: u32,
     ticks: u32,
     mon: RECT,
+    /// tasima: basilan ekran noktasi ve tutma yeri (capaya gore piksel)
+    move_press: Option<(i32, i32, f32, f32)>,
+    moving: bool,
     tray_msg: u32,
     started: Instant,
 }
@@ -373,6 +376,8 @@ impl Island {
             dragging_out: false,
             hover_since: None,
             outside_since: None,
+            move_press: None,
+            moving: false,
             pinned: Deadline::NONE,
             no_hover: Deadline::NONE,
             reveal_hold: Deadline::NONE,
@@ -538,8 +543,33 @@ impl Island {
 
     // ------------------------------------------------------------ durum
 
+    fn floating(&self) -> bool {
+        self.s.movable && self.s.pos.is_some()
+    }
+
+    /// Centik bicimi yalnizca ekranin ustune yapisikken.
+    fn notch(&self) -> bool {
+        self.s.is_notch() && !self.floating()
+    }
+
+    /// Adanin ust-orta noktasi (ekran pikseli). Tasinmissa ekran icinde tutulur.
+    fn anchor(&self) -> (f32, f32) {
+        let k = self.k();
+        let center = (self.mon.left + self.mon.right) as f32 / 2.0;
+        match self.s.pos.filter(|_| self.s.movable) {
+            None => (center, self.mon.top as f32),
+            Some([x, y]) => {
+                let half = (self.w.value() / 2.0 + 2.0) * k;
+                let hh = (self.h.value() + 2.0) * k;
+                let cx = (self.mon.left as f32 + x * k).clamp(self.mon.left as f32 + half, (self.mon.right as f32 - half).max(self.mon.left as f32 + half));
+                let top = (self.mon.top as f32 + y * k).clamp(self.mon.top as f32, (self.mon.bottom as f32 - hh).max(self.mon.top as f32));
+                (cx, top)
+            }
+        }
+    }
+
     fn top_gap(&self) -> f32 {
-        if self.s.is_notch() {
+        if self.notch() || self.floating() {
             0.0
         } else {
             7.0
@@ -614,7 +644,7 @@ impl Island {
         let (ms, e) = if growing { (440, Ease::Back) } else { (300, Ease::Cubic) };
         self.w.go(w, ms, e);
         self.h.go(h, ms, e);
-        let r = if self.s.is_notch() {
+        let r = if self.notch() {
             if self.expanded {
                 24.0
             } else {
@@ -704,7 +734,7 @@ impl Island {
             } else {
                 self.hover_since = None;
             }
-        } else if over || self.drop_inside || self.dragging_out || self.dragging_vol || self.pinned.active() {
+        } else if over || self.moving || self.drop_inside || self.dragging_out || self.dragging_vol || self.pinned.active() {
             self.outside_since = None;
         } else {
             let t = *self.outside_since.get_or_insert(now);
@@ -865,9 +895,9 @@ impl Island {
             return false;
         }
         let k = self.k();
-        let cx = (self.mon.left + self.mon.right) as f32 / 2.0;
+        let (cx, top) = self.anchor();
         let x = (pt.x as f32 - cx) / k;
-        let y = (pt.y - self.mon.top) as f32 / k;
+        let y = (pt.y as f32 - top) / k;
         let w = self.w.value();
         let h = self.h.value();
         let bottom = self.top_gap() + h + self.hide.value();
@@ -879,6 +909,9 @@ impl Island {
         if unsafe { GetCursorPos(&mut pt) }.is_err() {
             return false;
         }
+        if self.floating() {
+            return self.cursor_over();
+        }
         let k = self.k();
         let cx = (self.mon.left + self.mon.right) as f32 / 2.0;
         let x = (pt.x as f32 - cx) / k;
@@ -889,7 +922,7 @@ impl Island {
 
     fn update_auto_hide(&mut self) {
         let mut hide = false;
-        if self.s.auto_hide && self.visible {
+        if self.s.auto_hide && self.visible && !self.floating() {
             if self.cursor_in_reveal_zone() || self.drop_inside {
                 self.reveal_hold = Deadline::after(900);
             }
@@ -966,6 +999,19 @@ impl Island {
             self.set_volume_from(x);
             return;
         }
+        if let Some((px, py, gx, gy)) = self.move_press {
+            let mut pt = POINT::default();
+            if unsafe { GetCursorPos(&mut pt) }.is_ok() {
+                if !self.moving && ((pt.x - px).abs() > 4 || (pt.y - py).abs() > 4) {
+                    self.moving = true;
+                    self.hover = Hit::None;
+                }
+                if self.moving {
+                    self.move_to(pt.x as f32 - gx, pt.y as f32 - gy);
+                    return;
+                }
+            }
+        }
         if let Some((idx, sx, sy)) = self.shelf_down {
             if (x - sx).abs() > 4.0 || (y - sy).abs() > 4.0 {
                 self.shelf_down = None;
@@ -982,6 +1028,17 @@ impl Island {
             self.hover = h;
             self.redraw();
         }
+    }
+
+    /// Tasima sirasinda: ust-orta noktayi yeni yere koyar; ekranin ust ortasina yaklasinca yerine oturur.
+    fn move_to(&mut self, cx: f32, top: f32) {
+        let k = self.k();
+        let center = (self.mon.left + self.mon.right) as f32 / 2.0;
+        let snap = (top - self.mon.top as f32) < 16.0 * k && (cx - center).abs() < 90.0 * k;
+        self.s.pos = if snap { None } else { Some([(cx - self.mon.left as f32) / k, (top - self.mon.top as f32) / k]) };
+        self.hidden_up = false;
+        self.hide.set(0.0);
+        self.redraw();
     }
 
     fn set_volume_from(&mut self, x: f32) {
@@ -1001,6 +1058,21 @@ impl Island {
         self.down = h;
         unsafe {
             SetCapture(self.hwnd);
+        }
+        self.move_press = None;
+        if h == Hit::Shell && self.s.movable {
+            if dbl && self.floating() {
+                // cift tik: ekranin ust ortasina geri don
+                self.s.pos = None;
+                self.s.save();
+                self.down = Hit::None;
+            } else {
+                let mut pt = POINT::default();
+                if unsafe { GetCursorPos(&mut pt) }.is_ok() {
+                    let (cx, top) = self.anchor();
+                    self.move_press = Some((pt.x, pt.y, pt.x as f32 - cx, pt.y as f32 - top));
+                }
+            }
         }
         match h {
             Hit::Volume => {
@@ -1038,6 +1110,13 @@ impl Island {
         let down = self.down;
         self.down = Hit::None;
         self.shelf_down = None;
+        self.move_press = None;
+        if self.moving {
+            self.moving = false;
+            self.s.save();
+            self.redraw();
+            return;
+        }
         if self.dragging_vol {
             self.dragging_vol = false;
             self.redraw();
@@ -1226,6 +1305,7 @@ impl Island {
             4 => ("Müzik etkinliği", s.media_activity),
             5 => ("Ses göstergesi", s.volume_hud),
             6 => ("Pano geçmişi", s.clipboard_history),
+            8 => ("Taşınabilir", s.movable),
             _ => ("Windows ile başlat", self.autostart),
         }
     }
@@ -1247,6 +1327,11 @@ impl Island {
             6 => {
                 s.clipboard_history = !s.clipboard_history;
                 self.clip.enabled = s.clipboard_history;
+            }
+            8 => {
+                s.movable = !s.movable;
+                self.hidden_up = false;
+                self.hide.set(0.0);
             }
             _ => {
                 let on = !self.autostart;
@@ -1272,14 +1357,14 @@ impl Island {
         let rad = self.rad.at(now);
         let top = self.top_gap();
         let hide = self.hide.at(now);
-        let cx = (self.mon.left + self.mon.right) as f32 / 2.0;
+        let (cx, anchor_top) = self.anchor();
 
         // pencere = ada (+ ustteki bosluk); gizliyken gorunen kisim kadar
         let total_h = (top + h + hide + 2.0).max(0.0);
         let win_w = ((w + 4.0) * k).ceil() as i32;
         let win_h = (total_h * k).ceil().max(1.0) as i32;
         let x = (cx - win_w as f32 / 2.0).round() as i32;
-        let y = self.mon.top;
+        let y = anchor_top.round() as i32;
         self.origin = (2.0, top + hide);
 
         if self.g.begin(win_w, win_h).is_err() {
@@ -1293,7 +1378,7 @@ impl Island {
             if top > 0.0 && hide > -0.5 {
                 self.g.fill(R::new(0.0, -top, w, top + 1.0), 0.0, C(0.0, 0.0, 0.0, 1.0 / 255.0));
             }
-            let shape = if self.s.is_notch() { self.g.shape(R::new(0.0, 0.0, w, h), 0.0, rad) } else { self.g.shape(R::new(0.0, 0.0, w, h), rad, rad) };
+            let shape = if self.notch() { self.g.shape(R::new(0.0, 0.0, w, h), 0.0, rad) } else { self.g.shape(R::new(0.0, 0.0, w, h), rad, rad) };
             if let Some(shape) = shape {
                 self.g.fill_geo(&shape, BLACK);
                 self.g.push(Some(&shape), 1.0);
@@ -1801,7 +1886,7 @@ impl Island {
         y += 26.0 + 8.0;
         // anahtarlar: 2 sutun
         let colw = (c.w - 14.0) / 2.0;
-        for o in 0..8 {
+        for o in 0..9 {
             let (label, on) = self.option(o);
             let r = R::new(c.x + (o % 2) as f32 * (colw + 14.0), y + (o / 2) as f32 * 26.0, colw, 26.0);
             let hovered = self.hover == Hit::Opt(o);
@@ -1809,7 +1894,7 @@ impl Island {
             self.toggle_switch(r, on);
             self.hits.push((r, Hit::Opt(o)));
         }
-        y += 4.0 * 26.0 + 12.0;
+        y += 5.0 * 26.0 + 12.0;
         // sekmeler
         self.g.text("Sekmeler", R::new(c.x, y, 120.0, 20.0), T::ui(12.5, C::hexa(0xFFFFFF, 0.9)));
         self.g.text("simge: göster/gizle · oklar: sıra", R::new(c.x, y, c.w, 20.0), T::ui(11.0, SECONDARY).right());
@@ -1837,6 +1922,9 @@ impl Island {
         y += 44.0 + 12.0;
         let ver = format!("Dinamik Ada {}", env!("CARGO_PKG_VERSION"));
         self.g.text(&ver, R::new(c.x, y, 200.0, 24.0), T::ui(11.0, SECONDARY));
+        if self.s.movable {
+            self.g.text("boş yerden sürükle: taşı · çift tık: yerine dön", R::new(c.x + 110.0, y, c.w - 110.0 - 60.0, 24.0), T::ui(10.0, SECONDARY).center());
+        }
         let qw = self.g.measure("Çık", T::ui(12.0, WHITE)) + 22.0;
         self.small_btn(R::new(c.r() - qw, y, qw, 24.0), Hit::Quit, "Çık");
     }

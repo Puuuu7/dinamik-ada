@@ -165,13 +165,25 @@ pub struct Gfx {
     cap_h: i32,
     formats: HashMap<(Font, u32, i32, Align, bool), IDWriteTextFormat>,
     pub dpi: f32,
+    ui_font: String,
+    icon_font: String,
 }
 
-fn sfont(f: Font) -> &'static str {
-    match f {
-        Font::Ui => "Segoe UI Variable Text",
-        Font::Icon => "Segoe Fluent Icons",
+/// Windows 11 yazi tipleri yoksa (Windows 10) eski karsiliklarina duser.
+fn pick_font(dw: &IDWriteFactory, want: &str, fallback: &'static str) -> String {
+    unsafe {
+        let mut col: Option<IDWriteFontCollection> = None;
+        if dw.GetSystemFontCollection(&mut col, false).is_ok() {
+            if let Some(col) = col {
+                let mut idx = 0u32;
+                let mut found = BOOL(0);
+                if col.FindFamilyName(&HSTRING::from(want), &mut idx, &mut found).is_ok() && found.as_bool() {
+                    return want.to_string();
+                }
+            }
+        }
     }
+    fallback.to_string()
 }
 
 impl Gfx {
@@ -183,7 +195,11 @@ impl Gfx {
             let screen = GetDC(None);
             let memdc = CreateCompatibleDC(Some(screen));
             ReleaseDC(None, screen);
+            let ui_font = pick_font(&dw, "Segoe UI Variable Text", "Segoe UI");
+            let icon_font = pick_font(&dw, "Segoe Fluent Icons", "Segoe MDL2 Assets");
             Ok(Gfx {
+                ui_font,
+                icon_font,
                 d2d,
                 dw,
                 wic,
@@ -243,7 +259,8 @@ impl Gfx {
         }
         unsafe {
             let props = D2D1_RENDER_TARGET_PROPERTIES {
-                r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
+                // kucuk katmanli pencere: her karede GPU'dan geri okuma (takilma) yerine dogrudan islemcide ciz
+                r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
                 pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED },
                 dpiX: 96.0,
                 dpiY: 96.0,
@@ -465,7 +482,7 @@ impl Gfx {
             return Some(f.clone());
         }
         unsafe {
-            let family = HSTRING::from(sfont(t.font));
+            let family = HSTRING::from(match t.font { Font::Ui => self.ui_font.as_str(), Font::Icon => self.icon_font.as_str() });
             let f = self
                 .dw
                 .CreateTextFormat(

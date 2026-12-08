@@ -27,9 +27,10 @@ Windows için ekranın üst ortasında duran küçük bir ada: müzik, ses, zama
 | **Pano geçmişi** | Son 20 kopyalamayı (metin ve dosya) tutar. Birine tıklayınca yeniden kopyalanır. Geçmiş, yalnızca sizin Windows hesabınızın açabileceği şekilde şifreli saklanır. Parola yöneticilerinin "geçmişe alma" işaretine uyar. |
 | **Raf** | Adaya dosya sürükleyip bırakın, sonra oradan istediğiniz yere sürükleyin. Çift tıklayınca dosya açılır. |
 | **Sistem** | İşlemci, bellek ve ağ hızını küçük grafiklerle gösterir. |
-| **Ayarlar** | Hap ya da çentik görünümü, üzerine gelince açılma, sade açılır menü, kendiliğinden gizleme, tam ekranda gizleme, müzik etkinliği, ses göstergesi, pano geçmişi ve Windows ile başlatma. |
+| **Ayarlar** | Hap ya da çentik görünümü, üzerine gelince açılma, sade açılır menü, kendiliğinden gizleme, tam ekranda gizleme, müzik etkinliği, ses göstergesi, pano geçmişi, taşınabilirlik ve Windows ile başlatma. Windows 10 ve 11'de çalışır. |
 | **Sekmeler** | Ayarlar > Sekmeler: simgeye tıklayınca sekme gizlenir/gösterilir, oklarla sırası değişir. |
 | **Sade açılır menü** | Açıkken, üzerine gelince yalnızca müzik ve ses denetimi olan küçük bir panel açılır. Tıklayınca tam menü açılır. |
+| **Taşınabilir** | Ayarlardan açılır. Açıkken adayı boş bir yerinden (örneğin başlık satırından) sürükleyip ekranda istediğiniz yere koyabilirsiniz; yeri hatırlanır. Çift tıklayınca ya da ekranın üst ortasına sürükleyince yerine döner. Kapalıyken ada hep üst ortadadır. |
 | **Kendiliğinden gizle** | Ada ekranın üstüne saklanır, müzik çalarken de. İmleci ekranın en üstüne, ortaya götürünce iner. Şarkı değişince, ses değişince ya da süre dolunca kısa süre görünür. |
 
 Adanın üzerine gelince açılır, imleç çekilince kapanır. Hap görünümünde ada ile ekranın üst kenarı arasındaki boşluk da adaya dahildir: imleci ekranın en üstüne atmanız yeterli. Görev çubuğundaki simgeye sağ tıklayarak ayarlara ulaşabilir ya da adayı kapatabilirsiniz.

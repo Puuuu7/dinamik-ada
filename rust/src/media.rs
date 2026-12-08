@@ -205,13 +205,26 @@ impl Worker {
                         self.notify();
                     }
                     if props_due.is_none() && select_due.is_none() {
-                        // kacan bir olaya karsi seyrek yedek kontrol
+                        // kacan bir olaya karsi seyrek yedek kontrol (bazi sistemlerde SessionsChanged gelmiyor)
+                        if self.sessions_changed() {
+                            self.refresh();
+                        }
                         self.select();
                     }
                 }
                 Err(RecvTimeoutError::Disconnected) => return,
             }
         }
+    }
+
+    fn sessions_changed(&self) -> bool {
+        let Some(mgr) = &self.mgr else { return false };
+        let Ok(list) = mgr.GetSessions() else { return false };
+        let n = list.Size().unwrap_or(0);
+        if n as usize != self.sessions.len() {
+            return true;
+        }
+        (0..n).any(|i| list.GetAt(i).map(|s| !self.sessions.iter().any(|x| id(x) == id(&s))).unwrap_or(false))
     }
 
     fn refresh(&mut self) {
@@ -250,6 +263,19 @@ impl Worker {
 
     /// Calan oturumu tercih eder; yoksa mevcut oturumu korur.
     fn select(&mut self) {
+        // Windows'un "su an etkin" saydigi oturum caliyorsa o kazanir (or. Chrome'da sessiz bir sekme varken Spotify baslatilinca)
+        if let Some(sys) = self.mgr.as_ref().and_then(|m| m.GetCurrentSession().ok()) {
+            if playing(&sys) {
+                let sid = id(&sys);
+                let mine = self.sessions.iter().find(|s| id(s) == sid).cloned();
+                if let Some(p) = mine {
+                    if self.cur.as_ref().map(id) != Some(sid) {
+                        self.attach(Some(p));
+                        return;
+                    }
+                }
+            }
+        }
         if let Some(cur) = &self.cur {
             // sarki degisirken oturum kisa sure "calmiyor" gorunur: birkac saniye baska oturuma gecme
             let recent = self.cur_played.is_some_and(|t| t.elapsed() < Duration::from_secs(4));

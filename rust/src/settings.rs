@@ -24,6 +24,10 @@ pub struct Settings {
     pub shelf: Vec<String>,
     pub tab_order: Vec<String>,
     pub hidden_tabs: Vec<String>,
+    /// Tasinmis adanin ust-orta noktasi (ekranin sol ustune gore, DIP). Yoksa ekranin ust ortasinda durur.
+    pub pos: Option<[f32; 2]>,
+    /// Ada surukleyerek tasinabilsin mi (kapaliyken her zaman ekranin ust ortasinda)
+    pub movable: bool,
 }
 
 impl Default for Settings {
@@ -40,6 +44,8 @@ impl Default for Settings {
             shelf: vec![],
             tab_order: ALL_TABS.iter().map(|s| s.to_string()).collect(),
             hidden_tabs: vec![],
+            pos: None,
+            movable: false,
         }
     }
 }
@@ -81,6 +87,9 @@ impl Settings {
         self.hidden_tabs.dedup();
         if self.style != "notch" {
             self.style = "pill".into();
+        }
+        if self.pos.is_some_and(|p| !p[0].is_finite() || !p[1].is_finite()) {
+            self.pos = None;
         }
     }
 
