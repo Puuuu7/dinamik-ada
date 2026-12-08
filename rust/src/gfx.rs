@@ -437,45 +437,6 @@ impl Gfx {
         }
     }
 
-    /// Ekranin ust kenarina yapisik centik: alt koseler yuvarlak, ust iki yanda kenara iceden kavisle karisan omuzlar.
-    /// Omuzlar `r` disina, sola ve saga `flare` kadar tasar.
-    pub fn notch_shape(&self, r: R, bottom: f32, flare: f32) -> Option<ID2D1Geometry> {
-        unsafe {
-            let geo = self.d2d.CreatePathGeometry().ok()?;
-            let sink = geo.Open().ok()?;
-            let v = |x: f32, y: f32| windows_numerics::Vector2 { x: x, y: y };
-            let arc = |x: f32, y: f32, rad: f32, cw: bool| D2D1_ARC_SEGMENT {
-                point: v(x, y),
-                size: D2D_SIZE_F { width: rad, height: rad },
-                rotationAngle: 0.0,
-                sweepDirection: if cw { D2D1_SWEEP_DIRECTION_CLOCKWISE } else { D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE },
-                arcSize: D2D1_ARC_SIZE_SMALL,
-            };
-            let f = flare.min(r.h / 2.0).max(0.0);
-            let b = bottom.min((r.h - f).max(0.0)).min(r.w / 2.0).max(0.0);
-            sink.BeginFigure(v(r.x - f, r.y), D2D1_FIGURE_BEGIN_FILLED);
-            sink.AddLine(v(r.r() + f, r.y));
-            if f > 0.0 {
-                sink.AddArc(&arc(r.r(), r.y + f, f, false));
-            }
-            sink.AddLine(v(r.r(), r.b() - b));
-            if b > 0.0 {
-                sink.AddArc(&arc(r.r() - b, r.b(), b, true));
-            }
-            sink.AddLine(v(r.x + b, r.b()));
-            if b > 0.0 {
-                sink.AddArc(&arc(r.x, r.b() - b, b, true));
-            }
-            sink.AddLine(v(r.x, r.y + f));
-            if f > 0.0 {
-                sink.AddArc(&arc(r.x - f, r.y, f, false));
-            }
-            sink.EndFigure(D2D1_FIGURE_END_CLOSED);
-            sink.Close().ok()?;
-            Some(geo.into())
-        }
-    }
-
     pub fn fill_geo(&self, g: &ID2D1Geometry, c: C) {
         unsafe { self.rt().FillGeometry(g, self.brush(c), None) };
     }
